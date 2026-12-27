@@ -1,5 +1,27 @@
 # TubeCraft 1.4 verification
 
+## Native Windows release verification · December 27, 2026
+
+The published Windows portable ZIP was built on **GitHub Actions Windows
+Server 2022**, with CPython **3.13.18**, frozen locked dependencies,
+PySide6 6.10.1 and PyInstaller 6.17.0—not with Wine.
+
+[Successful native build and test log](https://github.com/tclime-sketch/TubeCraft/actions/runs/52139688937)
+for source commit `4bf696ef942f5a4771341588355f4f25b41caa45`:
+
+- **152 source tests passed, 4 skipped** (POSIX-only signaling and external
+  ffmpeg conversion).
+- Frozen worker version and GUI self-test passed, including bundled Deno
+  detection and the expected missing-ffmpeg setup notice.
+- Frozen QProcess local transfer, progress, history and byte integrity passed.
+- The windowed GUI executable passed its self-test and produced a screenshot.
+- The downloaded artifact was independently checked for ZIP integrity,
+  SHA256, x64 Windows PE binaries, bundled Deno and the Python license.
+
+The release is unsigned. Native Windows 10/11 hardware, every GPU/compositor,
+browser-cookie integration and live provider downloads were not exhaustively
+tested. ffmpeg and ffprobe remain external.
+
 ## Windows portable verification · December 27, 2026
 
 The Windows x64 package was built using Windows CPython 3.13.11 (official
