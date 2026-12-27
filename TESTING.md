@@ -1,5 +1,16 @@
 # TubeCraft 1.4 verification
 
+## Linux AppImage release verification · December 27, 2026
+
+The published AppImage was rebuilt from the same `v1.4.0` source tag on
+**Ubuntu 24.04 x86_64** with CPython 3.13.18 and frozen dependencies.
+[Successful Linux build](https://github.com/tclime-sketch/TubeCraft/actions/runs/52140645549):
+**154 tests passed, 2 Windows-only tests skipped**. Frozen GUI self-tests passed
+both offscreen and through the native xcb plugin under Xvfb.
+The downloaded AppImage's SHA256, ELF format, embedded new gorilla SVG and
+corresponding source archive were checked before adding it to the release.
+Target: Linux x86_64, glibc 2.39+; ffmpeg/ffprobe are external.
+
 ## Native Windows release verification · December 27, 2026
 
 The published Windows portable ZIP was built on **GitHub Actions Windows

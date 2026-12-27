@@ -16,7 +16,7 @@ Powered by **yt-dlp** · Built with **Python + Qt** · No Electron
 
 [Get started](#get-started) · [Features](#made-for-your-library) · [Build it](#build-it-yourself) · [User guide](docs/USER_GUIDE.md)
 
-[**Download Windows portable →**](https://github.com/tclime-sketch/TubeCraft/releases/latest)
+[**Download Windows portable or Linux AppImage →**](https://github.com/tclime-sketch/TubeCraft/releases/latest)
 
 </div>
 
@@ -63,8 +63,8 @@ Windows pause/resume is not supported; use Cancel and Retry.
 
 ### Linux · AppImage
 
-The current release focuses on Windows. Linux AppImages can be built from
-source using the instructions below.
+Download `TubeCraft-1.4.0-x86_64.AppImage` from
+[**Releases**](https://github.com/tclime-sketch/TubeCraft/releases), then run:
 
 ```sh
 chmod +x TubeCraft-1.4.0-x86_64.AppImage
