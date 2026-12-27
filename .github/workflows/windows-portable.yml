@@ -1,0 +1,59 @@
+name: Windows portable
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a draft GitHub release after the build passes
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Build, test, and package
+        shell: pwsh
+        run: ./scripts/build_windows.ps1
+      - name: Save portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: TubeCraft-windows-x64-portable
+          path: |
+            dist/*-windows-x64-portable.zip
+            dist/*-windows-x64-portable.zip.sha256
+          if-no-files-found: error
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/') || inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TubeCraft-windows-x64-portable
+          path: artifacts
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          tag="v${version}"
+          if [[ "$GITHUB_REF" == refs/tags/* && "${GITHUB_REF#refs/tags/}" != "$tag" ]]; then
+            echo "Tag does not match package version" >&2
+            exit 1
+          fi
+          gh release create "$tag" artifacts/* --draft --target "$GITHUB_SHA" \
+            --title "TubeCraft ${version} · Windows portable" \
+            --notes "Windows x64 portable ZIP. Extract the entire archive and run TubeCraft.exe. Python is bundled; ffmpeg/ffprobe are external. Unsigned build. Pause/resume is unsupported on Windows. See README for setup and limitations."

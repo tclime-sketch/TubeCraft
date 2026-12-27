@@ -1,0 +1,27 @@
+[project]
+name = "tubecraft"
+version = "1.4.0"
+description = "A calm, native desktop front end for yt-dlp"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+dependencies = [
+  "PySide6-Essentials==6.10.1",
+  "yt-dlp[default]==2026.12.12",
+  "secretstorage==3.5.0; sys_platform == 'linux'",
+]
+
+[project.optional-dependencies]
+build = ["pyinstaller==6.17.0", "pytest==9.0.2"]
+
+[project.scripts]
+tubecraft = "tubecraft.__main__:main"
+
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["tubecraft*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

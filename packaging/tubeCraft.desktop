@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=TubeCraft
+Comment=Native desktop downloads powered by yt-dlp
+Exec=TubeCraft %U
+Icon=tubecraft
+Terminal=false
+Categories=Network;AudioVideo;
+StartupWMClass=TubeCraft
+MimeType=x-scheme-handler/https;x-scheme-handler/http;
