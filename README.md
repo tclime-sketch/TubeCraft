@@ -4,7 +4,7 @@
 
 # TubeCraft
 
-### Your links. Your library. A little more craft.
+### Your links. Your library. A little more yours.
 
 A native desktop home for video, music, and playlists.<br>
 Powered by **yt-dlp** · Built with **Python + Qt** · No Electron
