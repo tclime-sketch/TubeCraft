@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="assets/icons/256x256/tubecraft.png" width="144" height="144" alt="TubeCraft silverback gorilla icon">
+<a href="https://github.com/tclime-sketch/TubeCraft/releases/latest">
+  <img src="assets/tubecraft.svg" width="144" height="144" alt="TubeCraft — original silverback gorilla on a vermilion tile">
+</a>
 
 # TubeCraft
 
@@ -9,7 +11,7 @@
 A native desktop home for video, music, and playlists.<br>
 Powered by **yt-dlp** · Built with **Python + Qt** · No Electron
 
-![Version](https://img.shields.io/badge/version-1.4.0-ed542e?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.5.0-ed542e?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-262c27?style=flat-square)
 ![Windows](https://img.shields.io/badge/Windows-x64_portable-262c27?style=flat-square)
 ![Linux](https://img.shields.io/badge/Linux-AppImage-262c27?style=flat-square)
@@ -21,6 +23,24 @@ Powered by **yt-dlp** · Built with **Python + Qt** · No Electron
 </div>
 
 ---
+
+## A fresh coat of glass · 1.5
+
+Cocoon-inspired surfaces, glossy icon tiles, a clearer Activity dashboard and
+a calmer Library—available in **Dark and Light**.
+
+| Dark | Light |
+| :---: | :---: |
+| ![TubeCraft 1.5 dark interface](screenshots/TubeCraft-1.5-dark.png) | ![TubeCraft 1.5 light interface](screenshots/TubeCraft-1.5-light.png) |
+
+- **Motion with purpose:** a sliding navigation highlight, staggered page and
+  card entrances, tactile buttons, flowing waves and smoothly eased progress.
+- **A little feedback:** original soft interface sounds and completion chimes.
+  Sounds and animations can each be turned off in Preferences.
+- **One track or a whole list:** download individual music links or choose
+  **Download this track** from a reviewed playlist.
+- **The details stay visible:** per-track errors, retry failed, optional lyrics
+  sidecars, saved-file milestones and a seven-day activity chart.
 
 ## Made for your library
 
@@ -50,7 +70,7 @@ never turn a successful audio download into a failed one.
 
 ### Windows · portable ZIP
 
-1. Download `TubeCraft-1.4.0-windows-x64-portable.zip` from
+1. Download `TubeCraft-1.5.0-windows-x64-portable.zip` from
    [**Releases**](https://github.com/tclime-sketch/TubeCraft/releases).
 2. **Extract the entire ZIP** into a writable folder.
 3. Open **`TubeCraft.exe`**. Keep `TubeCraft-worker.exe` and `_internal` beside it.
@@ -63,12 +83,12 @@ Windows pause/resume is not supported; use Cancel and Retry.
 
 ### Linux · AppImage
 
-Download `TubeCraft-1.4.0-x86_64.AppImage` from
+Download `TubeCraft-1.5.0-x86_64.AppImage` from
 [**Releases**](https://github.com/tclime-sketch/TubeCraft/releases), then run:
 
 ```sh
-chmod +x TubeCraft-1.4.0-x86_64.AppImage
-./TubeCraft-1.4.0-x86_64.AppImage
+chmod +x TubeCraft-1.5.0-x86_64.AppImage
+./TubeCraft-1.5.0-x86_64.AppImage
 ```
 
 Tested Linux target: x86_64, glibc 2.39+ (Ubuntu 24.04 or newer).
@@ -140,3 +160,7 @@ TubeCraft is an independent project, not affiliated with YouTube, Spotify,
 SoundCloud, or Artcraft. The original gorilla artwork pairs an ivory/charcoal
 engraving with a vermilion tile; the visual direction was inspired by
 animal-illustration desktop icons.
+
+The interface takes visual cues from [Cocoon Shell](https://github.com/KansoMirai/CocoonFE).
+TubeCraft's UI sound effects are original synthesized assets, not copied Cocoon
+recordings. No background music is bundled.

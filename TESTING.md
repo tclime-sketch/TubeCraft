@@ -1,4 +1,26 @@
-# TubeCraft 1.4 verification
+# TubeCraft 1.5 verification
+
+## Current source verification · December 29, 2026
+
+The 1.5 source suite passes **164 tests**, with **2 Windows-only tests skipped**
+on Linux. Motion regression tests also pass at 2× scaling. Dark and Light
+interfaces were inspected down to 900×650.
+
+New coverage includes interruptible navigation and tab transitions, resize/input
+cancellation, eased progress with synchronous real values, button-animation
+ownership, numeric counters, reduced motion, mute settings and bundled PCM
+sound assets. Offscreen tests never play audio.
+
+Release workflows rerun the source suite and frozen-runtime checks on native
+Windows Server 2022 and Ubuntu 24.04 before attaching binaries to a draft
+release. See [Actions](https://github.com/tclime-sketch/TubeCraft/actions) for
+the results for the current release. Native desktop hardware and every audio
+backend are not exhaustively tested.
+
+## Historical verification
+
+The dated sections below record earlier releases; their counts and run links
+are not claims about the 1.5 binaries.
 
 ## Linux AppImage release verification · December 27, 2026
 
@@ -68,10 +90,10 @@ bash scripts/linux_sandbox.sh prepare
 bash scripts/linux_sandbox.sh build
 bash scripts/linux_sandbox.sh test
 uv run --extra build pytest -q
-uv run python scripts/verify_release.py dist/TubeCraft-1.4.0-x86_64.AppImage
-uv run python scripts/verify_music.py dist/TubeCraft-1.4.0-x86_64.AppImage
+uv run python scripts/verify_release.py dist/TubeCraft-1.5.0-x86_64.AppImage
+uv run python scripts/verify_music.py dist/TubeCraft-1.5.0-x86_64.AppImage
 # Opt-in public network test: resolve a Spotify playlist and search/download a test clip.
-uv run python scripts/verify_playlist.py dist/TubeCraft-1.4.0-x86_64.AppImage
+uv run python scripts/verify_playlist.py dist/TubeCraft-1.5.0-x86_64.AppImage
 ```
 
 In this workspace uv is `/tmp/opencode/tubecraft-tools/uv` and the isolated
