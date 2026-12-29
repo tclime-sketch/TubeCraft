@@ -1,4 +1,4 @@
-# TubeCraft 1.4 · User guide
+# TubeCraft 1.5 · User guide
 
 A simpler way to save videos and audio. Native Linux desktop UI, powered by
 **[yt-dlp](https://github.com/yt-dlp/yt-dlp)**.
@@ -6,8 +6,8 @@ A simpler way to save videos and audio. Native Linux desktop UI, powered by
 ## Open it
 
 ```sh
-chmod +x dist/TubeCraft-1.4.0-x86_64.AppImage
-./dist/TubeCraft-1.4.0-x86_64.AppImage
+chmod +x dist/TubeCraft-1.5.0-x86_64.AppImage
+./dist/TubeCraft-1.5.0-x86_64.AppImage
 ```
 
 No Python, pip or installed yt-dlp required. Linux x86_64, glibc 2.39+
@@ -18,7 +18,7 @@ keyring services.
 If FUSE is unavailable:
 
 ```sh
-APPIMAGE_EXTRACT_AND_RUN=1 ./dist/TubeCraft-1.4.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./dist/TubeCraft-1.5.0-x86_64.AppImage
 ```
 
 ### One-time media setup
@@ -297,9 +297,9 @@ uv sync --frozen --extra build --python 3.13.18
 uv run python -m tubecraft
 uv run --extra build pytest -q
 QT_QPA_PLATFORM=offscreen uv run python -m tubecraft --self-test
-uv run python scripts/verify_release.py dist/TubeCraft-1.4.0-x86_64.AppImage
+uv run python scripts/verify_release.py dist/TubeCraft-1.5.0-x86_64.AppImage
 # Optional live network tests; temporary public audio downloads:
-uv run python scripts/verify_music.py dist/TubeCraft-1.4.0-x86_64.AppImage
+uv run python scripts/verify_music.py dist/TubeCraft-1.5.0-x86_64.AppImage
 ```
 
 The tests use the real upstream parser and real worker processes with local
@@ -338,9 +338,9 @@ linuxdeployqt is needed.
 Outputs:
 
 ```text
-dist/TubeCraft-1.4.0-x86_64.AppImage
-dist/TubeCraft-1.4.0-x86_64.AppImage.sha256
-dist/TubeCraft-1.4.0-source.tar.gz
+dist/TubeCraft-1.5.0-x86_64.AppImage
+dist/TubeCraft-1.5.0-x86_64.AppImage.sha256
+dist/TubeCraft-1.5.0-source.tar.gz
 dist/TubeCraft.version
 ```
 
@@ -379,7 +379,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build_windows.ps1
 ```
 
 The Windows Deno URL and SHA256 are pinned in `packaging/tools.lock.json`.
-The script produces `dist/TubeCraft-1.4.0-windows-x64-portable.zip` and a
+The script produces `dist/TubeCraft-1.5.0-windows-x64-portable.zip` and a
 SHA256 sidecar. Extract the complete ZIP and run `TubeCraft.exe`; keep
 `TubeCraft-worker.exe` and `_internal` beside it. ffmpeg/ffprobe remain external.
 The app is installer-free; settings use your Windows profile by default.
