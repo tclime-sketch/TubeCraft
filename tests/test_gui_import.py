@@ -20,6 +20,7 @@ playlist = Playlist("Review", [Track("First", "Artist", 180, "Album"),
                                Track("Third", "Artist", 182, "Album")], 3, "test fixture")
 p.set_playlist(playlist)
 assert p.table.rowCount() == 3 and not w.queue.jobs
+assert not p.table.item(0, 1).icon().isNull()
 assert p.legal_note.isHidden() is False and "Some countries" in p.legal_note.text()
 p.table.item(1, 0).setCheckState(Qt.CheckState.Unchecked)
 p.lyrics.setChecked(True)
@@ -58,6 +59,7 @@ w.queue.errors[failed] = "No YouTube match"
 w.queue.set_state(failed, "Failed")
 assert p.rows[2]["status"] == "Failed" and p.rows[2]["error"] == "No YouTube match"
 assert p.summary.text() == "1 downloaded · 1 failed · 1 pending"
+assert abs(p.progress_ring._value - 1 / 3) < 0.01
 p.copy_failed()
 assert QApplication.clipboard().text() == "Artist - Third"
 p.retry_failed()
@@ -69,6 +71,41 @@ reopened = Window(Store(Path(sys.argv[1]) / "state.db"))
 assert reopened.spotify_import.rows[2]["status"] == "Failed", "Interrupted queued imports must remain retryable"
 assert reopened.spotify_import.retry_button.isEnabled()
 reopened.close()
+''', tmp_path)
+
+
+def test_playlist_review_can_download_one_track(tmp_path):
+    run_gui_script(r'''
+from pathlib import Path
+import sys
+from PySide6.QtWidgets import QApplication
+import tubecraft.core as core
+from tubecraft.app import Window
+from tubecraft.core import Store
+from tubecraft.spotify_import import Track, Playlist
+app = QApplication([])
+w = Window(Store(Path(sys.argv[1]) / "state.db"))
+p = w.spotify_import
+w.navigate(6)
+p.set_playlist(Playlist("Singles", [
+    Track("First", "Artist", 180, "Album"),
+    Track("Second", "Artist", 181, "Album"),
+    Track("Third", "Artist", 182, "Album"),
+], 3, "test fixture"))
+assert p.single_button.text() == "Download this track"
+assert not p.single_button.isEnabled()
+p.table.selectRow(1)
+assert p.single_button.isEnabled()
+core.dependencies = lambda options: {"ffmpeg": "/test", "ffprobe": "/test", "deno": "/test"}
+w.queue.pump = lambda: None
+p.single_button.click()
+assert len(w.queue.jobs) == 1
+job = next(iter(w.queue.jobs.values()))
+assert job["options"]["_track"]["title"] == "Second"
+assert p.rows[1]["job"] is not None
+assert p.rows[0]["job"] is None and p.rows[2]["job"] is None
+assert not p.single_button.isEnabled()
+w.close()
 ''', tmp_path)
 
 
