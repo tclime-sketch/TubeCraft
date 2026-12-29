@@ -52,5 +52,5 @@ echo "$version" > dist/TubeCraft.version
 QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 "$output" --self-test
 du -h "$output"
 tar --exclude='__pycache__' -czf "dist/TubeCraft-${version}-source.tar.gz" \
-    tubecraft tests scripts assets packaging docs pyproject.toml uv.lock \
+    tubecraft tests scripts assets packaging docs screenshots .github pyproject.toml uv.lock \
     README.md TESTING.md LICENSE THIRD_PARTY_NOTICES.md .gitignore
