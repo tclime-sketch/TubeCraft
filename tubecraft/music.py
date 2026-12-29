@@ -1,7 +1,7 @@
 """Service routing and audio options. Spotify metadata is reviewed in-app."""
 from dataclasses import dataclass
 import re
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlsplit, urlunsplit
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,19 @@ HOSTS = {
     "open.spotify.com": "Spotify", "www.open.spotify.com": "Spotify",
     "spotify.link": "Spotify",
 }
+
+
+def has_single_video(url):
+    """True when a YouTube link names one specific video (even beside a list)."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    if parts.hostname in ("music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com"):
+        return parts.path == "/watch" and bool(parse_qs(parts.query).get("v"))
+    if parts.hostname == "youtu.be":
+        return bool(parts.path.strip("/"))
+    return False
 
 
 def music_download_options(settings):

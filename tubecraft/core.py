@@ -36,6 +36,7 @@ DEFAULTS = {
     "music_format": "MP3", "music_thumbnail": True, "music_keep_thumbnail": False,
     "music_metadata": True, "music_folder": str(Path.home() / "Music" / "TubeCraft"),
     "include_lyrics": False, "music_lyrics": False, "audio_quality": "0",
+    "sounds": True, "animations": True,
 }
 VIDEO_QUALITIES = ("Best available", "1080p", "720p")
 VIDEO_CONTAINERS = ("MP4", "MKV", "Original")
@@ -132,6 +133,8 @@ def arguments(settings, url, listing=False):
                       ("items", "--playlist-items")):
         if s[key].strip():
             args += [flag, s[key].strip()]
+    if s.get("_single_track"):
+        args += ["--no-playlist"]
     # Raw arguments are parsed, not executed through a shell. Users explicitly
     # control yt-dlp, including its powerful --exec option.
     args += shlex.split(s["extra"])
