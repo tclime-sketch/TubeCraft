@@ -125,6 +125,11 @@ w.queue_filter.setCurrentText("Finished")
 assert not card.isHidden()
 store.completed_file(ident, {"filepath": "/test/File.mp4", "title": "A test video"}, "https://example.com")
 w.refresh_history()
+assert w.milestones[0]["tile"].property("unlocked") == "true"
+assert w.milestones[0]["caption"].text() == "1 / 1"
+assert w.milestones[1]["caption"].text() == "1 / 5"
+assert w.pulse_labels["files"].text() == "1" and w._hero_stats["library"].text() == "1 file"
+assert w.week_chart.counts[6] == 1
 w.history_search.setText("not found")
 assert w.history_table.isRowHidden(0)
 w.history_search.setText("TEST")
@@ -282,4 +287,171 @@ w.navigate(5)
 w.music_urls.setPlainText("https://not-supported.example/track")
 assert not w.music_download_button.isEnabled() and w.spotify_button.isHidden()
 w.close()
+''', tmp_path)
+
+
+def test_music_page_can_download_one_track_at_a_time(tmp_path):
+    run_gui_script(r'''
+from pathlib import Path
+import sys
+from PySide6.QtWidgets import QApplication
+import tubecraft.app as gui
+from tubecraft.core import Store
+app = QApplication([])
+store = Store(Path(sys.argv[1]) / "state.db")
+w = gui.Window(store)
+w.navigate(5)
+for b in (w.music_download_button, w.video_button, w.audio_button):
+    assert not b.icon().isNull()
+w.music_urls.setPlainText("https://music.youtube.com/watch?v=BaW_jenozKc\n"
+                          "https://soundcloud.com/artist/track")
+assert not w.music_picker.isHidden()
+assert len(w.music_pick_buttons) == 2
+assert w._hero_stats["tracks"].text() == "2 tracks"
+assert all(not b.icon().isNull() for b in w.music_pick_buttons)
+gui.dependencies = lambda options: {"ffmpeg": "/test", "ffprobe": "/test", "deno": "/test"}
+w.queue.pump = lambda: None
+w.music_pick_buttons[1].click()
+assert len(w.queue.jobs) == 1
+assert next(iter(w.queue.jobs.values()))["url"] == "https://soundcloud.com/artist/track"
+assert w.music_urls.toPlainText() == "https://music.youtube.com/watch?v=BaW_jenozKc"
+assert w._hero_stats["tracks"].text() == "1 track"
+assert w.pages.currentIndex() == 1
+w.navigate(5)
+assert w.music_picker.isHidden() and len(w.music_pick_buttons) == 0
+w.music_urls.setPlainText("https://music.youtube.com/watch?v=one\nhttps://soundcloud.com/artist/two")
+assert len(w.music_pick_buttons) == 2
+w.music_download_button.click()
+assert len(w.queue.jobs) == 3 and w._hero_stats["tracks"].text() == "0 links"
+w.close()
+''', tmp_path)
+
+
+def test_music_watch_link_with_list_can_download_just_that_track(tmp_path):
+    run_gui_script(r'''
+from pathlib import Path
+import sys
+from PySide6.QtWidgets import QApplication
+from yt_dlp import parse_options
+import tubecraft.app as gui
+from tubecraft.core import Store, arguments
+app = QApplication([])
+w = gui.Window(Store(Path(sys.argv[1]) / "state.db"))
+w.navigate(5)
+w.music_urls.setPlainText("https://music.youtube.com/watch?v=BaW_jenozKc&list=RDAMVMbaW")
+assert w.music_download_button.isEnabled()
+assert w.music_download_button.text() == "Download just this track"
+assert not w.spotify_button.isHidden()
+assert "one track and a playlist" in w.music_note.text()
+gui.dependencies = lambda options: {"ffmpeg": "/test", "ffprobe": "/test", "deno": "/test"}
+w.queue.pump = lambda: None
+w.music_download_button.click()
+assert len(w.queue.jobs) == 1
+job = next(iter(w.queue.jobs.values()))
+assert job["options"]["_single_track"] is True
+assert job["url"] == "https://music.youtube.com/watch?v=BaW_jenozKc&list=RDAMVMbaW"
+assert parse_options(arguments(job["options"], job["url"])).ydl_opts["noplaylist"] is True
+w.close()
+''', tmp_path)
+
+
+def test_cocoon_theme_shell_and_quick_toggle(tmp_path):
+    run_gui_script(r'''
+from pathlib import Path
+import sys
+from PySide6.QtWidgets import QApplication, QFrame
+from tubecraft.app import Window
+from tubecraft.core import Store
+app = QApplication([])
+w = Window(Store(Path(sys.argv[1]) / "state.db"))
+assert w.backdrop.palette_name == "Dark"
+assert all(not w.nav.item(i).icon().isNull() for i in range(w.nav.count()))
+assert not w.download_button.icon().isNull()
+assert not w.music_download_button.icon().isNull()
+assert not w.theme_quick.icon().isNull()
+assert not w.playlist_import.download_button.icon().isNull()
+assert not w.playlist_import.single_button.icon().isNull()
+assert w.findChild(QFrame, "dock") is not None
+assert w.findChild(QFrame, "pageHero") is not None
+assert w.findChild(QFrame, "pulseCard") is not None
+assert w.findChild(QFrame, "waveBanner") is not None
+assert w.findChild(QFrame, "milestoneBar") is not None
+assert w._hero_stats["library"].text() == "0 files"
+assert w._hero_stats["links"].text() == "0 links"
+assert w.pulse_labels["done"].text() == "0" and len(w.week_chart.counts) == 7
+assert w.theme_cards["Dark"].property("active") == "true"
+assert all(not c.icon().isNull() for c in w.theme_cards.values())
+assert w.playlist_import.legal_note.objectName() == "legalNote"
+w.theme_quick.click()
+app.processEvents()
+assert w.fields["theme"].currentData() == "Light"
+assert w.backdrop.palette_name == "Light"
+assert w.theme_quick.text() == "Dark mode"
+assert w.theme_cards["Light"].property("active") == "true"
+assert w.theme_cards["Dark"].property("active") == "false"
+assert "qlineargradient" in w.styleSheet()
+w.theme_quick.click()
+app.processEvents()
+assert w.backdrop.palette_name == "Dark" and w.theme_quick.text() == "Light mode"
+w.close()
+''', tmp_path)
+
+
+def test_cocoon_motion_sound_and_reduced_motion(tmp_path):
+    run_gui_script(r'''
+from pathlib import Path
+import sys
+from PySide6.QtWidgets import QApplication
+from PySide6.QtTest import QTest
+from tubecraft.app import Window
+from tubecraft.core import Store, DEFAULTS
+from tubecraft.spotify_import import Track, Playlist
+app = QApplication([])
+w = Window(Store(Path(sys.argv[1]) / "state.db"))
+w.resize(900, 650)
+w.show()
+QTest.qWait(120)
+assert w.backdrop._timer.isActive()
+before = w.backdrop._phase
+QTest.qWait(120)
+assert w.backdrop._phase != before
+w.navigate(4)
+QTest.qWait(300)
+assert w.sound.last == "nav"
+assert w.wave_banner._timer.isActive()
+assert w.pages.currentWidget().graphicsEffect() is None
+w.navigate(5)
+assert not w.wave_banner._timer.isActive()
+p = w.playlist_import
+p.set_playlist(Playlist("Fixture", [Track("Fixture", "Artist", 180)], 1, "local"))
+assert w.sound.last == "jingle"
+assert w.toast.last_message == "Playlist ready · 1 track"
+# Repeated notifications must not let an old fade hide a newer message.
+w.notify("First")
+QTest.qWait(50)
+w.notify("Second")
+QTest.qWait(300)
+assert w.toast.isVisible() and w.toast.text.text() == "Second"
+w.fields["animations"].setChecked(False)
+assert not w.backdrop._timer.isActive()
+assert not p.progress_ring.motion
+w.navigate(4)
+assert not w.wave_banner._timer.isActive()
+assert w._page_fx is None
+w.fields["sounds"].setChecked(False)
+previous = list(w.sound.history)
+w.navigate(0)
+w.audio_button.click()
+assert w.sound.history == previous
+assert w.persist()
+assert not w.store.settings()["sounds"] and not w.store.settings()["animations"]
+w.fields["sounds"].setChecked(True)
+ident = w.queue.add("https://example.com/fixture", DEFAULTS)
+w.add_queue_row(ident)
+w.queue.set_state(ident, "Completed")
+assert w.sound.last == "success"
+w.queue.set_state(ident, "Failed")
+assert w.sound.last == "alert"
+w.close()
+assert not w.toast._hide_timer.isActive()
 ''', tmp_path)

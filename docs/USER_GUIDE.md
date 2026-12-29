@@ -219,6 +219,9 @@ unrelated videos with the same title distinct.
 All choices are menus or switches:
 
 - Dark/light appearance, one to four simultaneous downloads.
+- Interface sounds: soft taps, navigation blips, playlist-ready and completion cues.
+- Smooth animations: a sliding navigation pill, staggered page/card entrances,
+  tactile buttons, floating hero tiles, rolling counters, waves and eased progress.
 - File names: Title + ID, Title, or Numbered playlist.
 - Playlist size: all items or first 10/25/50.
 - Speed: unlimited, 500 KB/s, 2/5/10 MB/s per download.
@@ -228,6 +231,15 @@ All choices are menus or switches:
 No account is needed for TubeCraft. Browser cookies are accessed only when
 you select a browser; its local profile must be readable and its keyring may
 need to be unlocked. SponsorBlock uses its external API.
+
+The current source UI takes visual cues from Cocoon Shell. Sounds are original
+short synthesized effects, not copied Cocoon recordings. Sounds and animations
+can each be turned off in Preferences, and both choices are remembered.
+Transitions are interruptible: rapid navigation starts from the current state,
+and resizing or turning motion off clears temporary animation layers immediately.
+Windows uses built-in WAV playback; Linux uses an available `paplay`, `pw-play`,
+`aplay` or `ffplay` helper. A missing audio backend never blocks downloads.
+Offscreen tests stay silent; `TUBECRAFT_SILENT=1` also suppresses playback.
 
 **Activity** retains the latest 10,000 lines of real engine output, with Save
 and Clear controls, for troubleshooting. It is not necessary for normal use.

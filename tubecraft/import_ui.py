@@ -1,8 +1,8 @@
 """In-app public playlist review and per-row queue/lyrics status."""
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
-    QProgressBar, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QScrollArea, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
     QHeaderView, QComboBox,
 )
 
@@ -10,6 +10,8 @@ from tubecraft.background import Tasks
 from tubecraft.net import PublicHTTP
 from tubecraft.spotify_import import Track, import_track_file
 from tubecraft.playlists import playlist_url, resolve_music_playlist
+from tubecraft.theme import ProgressRing, add_shadow, symbol_icon
+from tubecraft.motion import SmoothProgressBar
 
 LEGAL_NOTE = ("Some countries permit private, personal-use copies of copyrighted music in limited circumstances. "
               "Laws and service terms vary. Only save music you are authorized to download; "
@@ -19,7 +21,7 @@ LEGAL_NOTE = ("Some countries permit private, personal-use copies of copyrighted
 class PlaylistImportPage(QWidget):
     def __init__(self, window):
         super().__init__()
-        from tubecraft.app import button, label
+        from tubecraft.app import button, label, symbol_tile
         self.window = window
         self.rows = []
         self.title = ""
@@ -29,37 +31,66 @@ class PlaylistImportPage(QWidget):
         self.busy = False
         self.notes = []
         self.tasks = Tasks(self)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
-        layout.addWidget(label("Bring your playlist.", "section"))
-        layout.addWidget(label("Spotify, YouTube / YouTube Music, SoundCloud and other yt-dlp-supported playlists.",
-                               "muted", True))
-        url_row = QHBoxLayout()
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 8, 10, 4)
+        layout.setSpacing(8)
+        header_row = QHBoxLayout()
+        header_row.setSpacing(12)
+        header_row.addWidget(symbol_tile("playlist", "pink", 42), 0, Qt.AlignmentFlag.AlignTop)
+        header_text = QVBoxLayout()
+        header_text.setSpacing(2)
+        header_text.addWidget(label("Bring your playlist.", "headingSmall"))
+        header_text.addWidget(label("Spotify, YouTube / YouTube Music, SoundCloud and other yt-dlp-supported playlists.",
+                                    "muted", True))
+        header_row.addLayout(header_text, 1)
+        layout.addLayout(header_row)
+        url_panel = QFrame()
+        url_panel.setObjectName("inlinePanel")
+        url_row = QHBoxLayout(url_panel)
+        url_row.setContentsMargins(10, 6, 10, 6)
+        url_row.setSpacing(8)
         self.url = QLineEdit()
+        self.url.setMinimumHeight(40)
         self.url.setPlaceholderText("Paste a playlist link from your music platform…")
-        self.resolve_button = button("Resolve / retry", self.resolve, "small")
+        self.url.addAction(symbol_icon("link", "pink", 20), QLineEdit.ActionPosition.LeadingPosition)
+        self.resolve_button = button("Resolve / retry", self.resolve, "tonal", "refresh", "blue")
+        self.resolve_button.setMinimumHeight(40)
         url_row.addWidget(self.url, 1)
         url_row.addWidget(self.resolve_button)
-        layout.addLayout(url_row)
-        self.legal_note = label(LEGAL_NOTE, "muted", True)
+        layout.addWidget(url_panel)
+        self.legal_note = label(LEGAL_NOTE, "legalNote", True)
+        self.legal_note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.legal_note)  # Permanent; never hidden or replaced by an error.
-        self.spinner = QProgressBar()
+        self.spinner = SmoothProgressBar()
         self.spinner.setRange(0, 0)
-        self.spinner.setFixedHeight(5)
+        self.spinner.setFixedHeight(6)
         self.spinner.hide()
         layout.addWidget(self.spinner)
         self.message = label("Paste a public playlist link. The list resolves before anything downloads.", "muted", True)
         layout.addWidget(self.message)
-        choices = QHBoxLayout()
-        choices.addWidget(label("Audio format", "muted"))
+        choices_panel = QFrame()
+        choices_panel.setObjectName("inlinePanel")
+        choices = QHBoxLayout(choices_panel)
+        choices.setContentsMargins(12, 6, 12, 6)
+        choices.setSpacing(10)
+        choices.addWidget(label("Audio format", "optionLabel"))
         self.format = QComboBox()
+        self.format.setMinimumWidth(96)
         self.format.addItems(["MP3", "M4A", "FLAC"])
         self.format.setCurrentText(window.fields["music_format"].currentText())
         self.format.currentTextChanged.connect(window.fields["music_format"].setCurrentText)
         window.fields["music_format"].currentTextChanged.connect(self.format.setCurrentText)
         choices.addWidget(self.format)
         self.bitrate = QComboBox()
+        self.bitrate.setMinimumWidth(190)
         self.bitrate.addItem("Best available bitrate", "0")
         self.bitrate.addItem("192 kbps", "192K")
         self.bitrate.addItem("320 kbps", "320K")
@@ -72,39 +103,75 @@ class PlaylistImportPage(QWidget):
         window.fields["music_lyrics"].toggled.connect(self.lyrics.setChecked)
         choices.addWidget(self.lyrics)
         choices.addStretch()
-        layout.addLayout(choices)
+        layout.addWidget(choices_panel)
         layout.addWidget(label("Automatic music-name variants are always on when a recording cannot be matched or saved.",
                                "muted", True))
         self.table = QTableWidget(0, 7)
+        self.table.setMinimumHeight(190)
         self.table.setHorizontalHeaderLabels(["Save", "Track", "Artist", "Duration", "Album", "Status", "File / details"])
         self.table.verticalHeader().hide()
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(6, QHeaderView.ResizeMode.Stretch)
+        self.table.setIconSize(QSize(22, 22))
+        table_header = self.table.horizontalHeader()
+        table_header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        table_header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        table_header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        table_header.setSectionResizeMode(6, QHeaderView.ResizeMode.Stretch)
         self.table.itemChanged.connect(self.selected_changed)
-        layout.addWidget(self.table, 1)
+        table_wrap = QFrame()
+        table_wrap.setObjectName("tableWrap")
+        add_shadow(table_wrap, blur=26, dy=8, alpha=48)
+        wrap_layout = QVBoxLayout(table_wrap)
+        wrap_layout.setContentsMargins(1, 1, 1, 1)
+        wrap_layout.addWidget(self.table)
+        layout.addWidget(table_wrap, 1)
+        dock = QFrame()
+        dock.setObjectName("dock")
+        add_shadow(dock, blur=30, dy=10, alpha=74)
+        dock_layout = QVBoxLayout(dock)
+        dock_layout.setContentsMargins(16, 8, 16, 10)
+        dock_layout.setSpacing(7)
         actions = QHBoxLayout()
-        actions.addWidget(button("Select all", lambda: self.select_all(True), "small"))
-        actions.addWidget(button("Deselect all", lambda: self.select_all(False), "small"))
-        actions.addWidget(button("Import CSV / JSON", self.import_file, "small"))
-        self.retry_button = button("Retry failed", self.retry_failed, "small")
-        actions.addWidget(self.retry_button)
-        actions.addWidget(button("Copy failed tracks", self.copy_failed, "small"))
-        layout.addLayout(actions)
+        actions.setSpacing(8)
+        actions.addWidget(button("Select all", lambda: self.select_all(True), "small", "select_all", "mint"))
+        actions.addWidget(button("Deselect all", lambda: self.select_all(False), "small", "deselect_all", "slate"))
+        self.single_button = button("Download this track", self.queue_one, "small", "download", "blue")
+        self.single_button.setToolTip("Select one row in the table to download just that track.")
+        actions.addWidget(self.single_button)
+        actions.addStretch()
+        dock_layout.addLayout(actions)
+        secondary = QHBoxLayout()
+        secondary.setSpacing(8)
+        secondary.addWidget(button("Import CSV / JSON", self.import_file, "small", "upload", "indigo"))
+        self.retry_button = button("Retry failed", self.retry_failed, "small", "refresh", "amber")
+        secondary.addWidget(self.retry_button)
+        secondary.addWidget(button("Copy failed tracks", self.copy_failed, "small", "copy", "coral"))
+        secondary.addStretch()
+        dock_layout.addLayout(secondary)
         bottom = QHBoxLayout()
-        self.summary = label("", "section")
+        bottom.setSpacing(12)
+        self.progress_ring = ProgressRing(46)
+        bottom.addWidget(self.progress_ring, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.summary = label("", "summary")
         bottom.addWidget(self.summary, 1)
-        self.download_button = button("Download selected", self.queue_selected, "primary")
+        self.download_button = button("Download selected", self.queue_selected, "primary", "download", "coral")
+        self.download_button.setMinimumSize(176, 44)
         bottom.addWidget(self.download_button)
-        layout.addLayout(bottom)
+        dock_layout.addLayout(bottom)
+        layout.addWidget(dock)
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
         self.debounce = QTimer(self)
         self.debounce.setSingleShot(True)
         self.debounce.setInterval(650)
         self.debounce.timeout.connect(self.resolve)
         self.generation = 0
         self.url.textChanged.connect(self.url_changed)
+        self.table.itemSelectionChanged.connect(self.update_summary)
         window.queue.changed.connect(self.job_changed)
         window.queue.progress.connect(self.progress)
         window.queue.item.connect(self.downloading)
@@ -212,6 +279,13 @@ class PlaylistImportPage(QWidget):
                              (playlist.notice or f"{len(self.rows)} tracks ready to review."))
         self.render()
         self.persist()
+        sound = getattr(self.window, "sound", None)
+        if sound is not None:
+            sound.play("jingle")
+        notifier = getattr(self.window, "notify", None)
+        if callable(notifier) and self.window.isVisible():
+            count = len(self.rows)
+            notifier(f"Playlist ready · {count} track{'s' if count != 1 else ''}", "playlist", "pink")
 
     def render(self):
         self.table.blockSignals(True)
@@ -222,11 +296,16 @@ class PlaylistImportPage(QWidget):
             check.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable)
             check.setCheckState(Qt.CheckState.Checked if row["selected"] else Qt.CheckState.Unchecked)
             self.table.setItem(index, 0, check)
-            values = [track.title, track.artist,
+            track_item = QTableWidgetItem(track.title)
+            track_item.setIcon(symbol_icon("music", ("coral", "orange", "amber", "green",
+                                                    "teal", "blue", "indigo", "pink")[index % 8], 22))
+            self.table.setItem(index, 1, track_item)
+            values = [track.artist,
                       f"{int(track.duration)//60}:{int(track.duration)%60:02}" if track.duration else "Unknown",
                       track.album or "Not supplied", "", ""]
-            for col, value in enumerate(values, 1):
+            for col, value in enumerate(values, 2):
                 self.table.setItem(index, col, QTableWidgetItem(value))
+            self.table.setRowHeight(index, 44)
             self.refresh_row(index)
         self.table.blockSignals(False)
         self.update_summary()
@@ -249,8 +328,11 @@ class PlaylistImportPage(QWidget):
         if row.get("percent") and status == "Downloading":
             text += f" · {row['percent']}%"
         self.table.item(index, 5).setText(text)
+        colors = getattr(self.window, "c", {})
         self.table.item(index, 5).setForeground(QColor(
-            "#71b991" if status == "Downloaded" else "#e29282" if status == "Failed" else "#9aa99f"))
+            colors.get("success", "#6fe7c8") if status == "Downloaded"
+            else colors.get("error", "#ff9f90") if status == "Failed"
+            else colors.get("status_muted", "#9ec3b9")))
         detail = row.get("path") if status == "Downloaded" else row.get("error", "")
         if status == "Resolving":
             detail = row.get("search", "Reading metadata and finding a matching recording…")
@@ -264,9 +346,35 @@ class PlaylistImportPage(QWidget):
         failed = sum(r["status"] == "Failed" for r in self.rows)
         pending = len(self.rows) - done - failed
         self.summary.setText(f"{done} downloaded · {failed} failed · {pending} pending")
+        total = len(self.rows)
+        self.progress_ring.set_progress(done / total if total else 0.0,
+                                        getattr(self.window, "c", None))
         self.retry_button.setEnabled(failed > 0 and not self.busy)
         self.download_button.setEnabled(not self.busy and any(
             r["selected"] and r["status"] == "Pending" and not r.get("job") for r in self.rows))
+        single = self.single_candidate()
+        self.single_button.setEnabled(not self.busy and single is not None)
+
+    def single_candidate(self):
+        if not hasattr(self, "table"):
+            return None
+        selected = self.table.selectionModel().selectedRows()
+        if not selected:
+            return None
+        index = selected[0].row()
+        if not 0 <= index < len(self.rows):
+            return None
+        row = self.rows[index]
+        if row["status"] == "Pending" and not row.get("job"):
+            return row
+        if row["status"] == "Failed":
+            return row
+        return None
+
+    def queue_one(self):
+        row = self.single_candidate()
+        if row is not None:
+            self.queue_rows([row])
 
     def selected_changed(self, item):
         if item.column() == 0 and item.row() < len(self.rows):
@@ -376,8 +484,16 @@ class PlaylistImportPage(QWidget):
         self.persist()
 
     def copy_failed(self):
+        failed = [r for r in self.rows if r["status"] == "Failed"]
         QApplication.clipboard().setText("\n".join(
-            f'{r["track"]["artist"]} - {r["track"]["title"]}' for r in self.rows if r["status"] == "Failed"))
+            f'{r["track"]["artist"]} - {r["track"]["title"]}' for r in failed))
+        if failed:
+            sound = getattr(self.window, "sound", None)
+            if sound is not None:
+                sound.play("success")
+            notifier = getattr(self.window, "notify", None)
+            if callable(notifier):
+                notifier("Failed tracks copied", "copy", "coral")
 
     def persist(self):
         if self.rows:
